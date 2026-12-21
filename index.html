@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>조종기 숙달 모의연습 (Pre-Drone)</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <h1>
+        <svg class="brand-icon" viewBox="0 0 32 32" width="24" height="24" aria-hidden="true">
+          <line x1="8" y1="8" x2="24" y2="24" stroke="#334155" stroke-width="2.6" stroke-linecap="round"/>
+          <line x1="24" y1="8" x2="8" y2="24" stroke="#334155" stroke-width="2.6" stroke-linecap="round"/>
+          <circle cx="7.5" cy="7.5" r="5" fill="#fee2e2" stroke="#ef4444" stroke-width="2"/>
+          <circle cx="24.5" cy="7.5" r="5" fill="#fee2e2" stroke="#ef4444" stroke-width="2"/>
+          <circle cx="7.5" cy="24.5" r="5" fill="#e0f2fe" stroke="#2589d8" stroke-width="2"/>
+          <circle cx="24.5" cy="24.5" r="5" fill="#e0f2fe" stroke="#2589d8" stroke-width="2"/>
+          <rect x="12" y="11" width="8" height="10" rx="3" fill="#2589d8"/>
+          <polygon points="16,12 13.5,16 18.5,16" fill="#ef4444"/>
+        </svg>
+        조종기 숙달 모의연습
+      </h1>
+      <span class="subtitle">실제 비행 전, 조종기 모드 2 감각을 익혀 보세요</span>
+    </div>
+    <div class="toolbar">
+      <div class="seg" role="group" aria-label="비행 속도">
+        <button type="button" data-speed="0.5">천천히</button>
+        <button type="button" data-speed="1" class="active">보통</button>
+      </div>
+      <div class="seg" role="group" aria-label="카메라 시점">
+        <button type="button" data-cam="pilot" class="active">조종자 시점</button>
+        <button type="button" data-cam="top">위에서 보기</button>
+      </div>
+      <button type="button" class="tool-btn" id="btnMute">🔊 소리 켜짐</button>
+      <button type="button" class="tool-btn" id="btnReset" title="단축키 R">↺ 다시 시작 (R)</button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <!-- 왼쪽: 실시간 동작 카드(상단) + 3D 비행장 -->
+    <section class="left-col">
+      <div class="bottom-panel">
+        <div class="now-bar">
+          <span class="now-title" id="nowTitle">바닥에 내려앉아 있어요.</span>
+          <span class="now-sub" id="nowSub">1번 버튼(키보드 1)을 눌러 이륙해 보세요.</span>
+        </div>
+        <div class="moves-grid">
+          <div class="move-card" data-m="up">
+            <div class="move-head"><span>⬆⬇ 상승 · 하강</span><span class="move-en">Throttle</span></div>
+            <div class="move-key">왼쪽 스틱 ↑↓ · W / S</div>
+            <p class="move-desc">위로 밀면 상승, 아래로 당기면 하강해요.</p>
+          </div>
+          <div class="move-card" data-m="yaw">
+            <div class="move-head"><span>↺↻ 좌 · 우 회전</span><span class="move-en">Yaw</span></div>
+            <div class="move-key">왼쪽 스틱 ←→ · A / D</div>
+            <p class="move-desc">제자리에서 드론의 머리 방향을 돌려요.</p>
+          </div>
+          <div class="move-card" data-m="fwd">
+            <div class="move-head"><span>▲▼ 전진 · 후진</span><span class="move-en">Pitch</span></div>
+            <div class="move-key">오른쪽 스틱 ↑↓ · ↑ / ↓</div>
+            <p class="move-desc">드론이 바라보는 앞쪽·뒤쪽으로 날아가요.</p>
+          </div>
+          <div class="move-card" data-m="side">
+            <div class="move-head"><span>◀▶ 좌 · 우 이동</span><span class="move-en">Roll</span></div>
+            <div class="move-key">오른쪽 스틱 ←→ · ← / →</div>
+            <p class="move-desc">머리는 그대로 두고 옆으로 미끄러져요.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="stage-wrap">
+        <canvas id="scene"></canvas>
+        <div class="hud-top">
+          <div class="hud-pills">
+            <span class="pill landed" id="hudState">상태 <b>착륙</b></span>
+            <span class="pill">고도 <b id="hudAlt">0.0</b> m</span>
+            <span class="pill">방향 <b id="hudHdg">0</b>°</span>
+            <span class="pill" id="hudScorePill" hidden>최고 점수 <b id="hudScore">0</b>점</span>
+          </div>
+          <div class="active-mission-banner" id="activeMission">미션 1: 1번 버튼으로 이륙하기</div>
+        </div>
+
+        <div class="minimap-box">
+          <canvas id="minimap" width="128" height="128"></canvas>
+          <div class="minimap-label">위에서 본 지도</div>
+        </div>
+
+        <div class="toast" id="toast"></div>
+      </div>
+    </section>
+
+    <!-- 오른쪽: 자체 제작 SVG 조종기 + 기초 7단계 체크리스트 -->
+    <aside class="right-col">
+      <div class="card controller-card">
+        <div class="card-head">
+          <h2>조종기 모드 2</h2>
+        </div>
+
+        <div class="pad-wrap">
+          <svg id="padSvg" class="pad-svg" viewBox="0 0 420 230" xmlns="http://www.w3.org/2000/svg" aria-label="모드 2 드론 조종기">
+            <defs>
+              <linearGradient id="bodyGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#f8fafc"/>
+                <stop offset="100%" stop-color="#dfe8f1"/>
+              </linearGradient>
+              <radialGradient id="wellGrad" cx="50%" cy="45%" r="55%">
+                <stop offset="0%" stop-color="#94a3b8"/>
+                <stop offset="70%" stop-color="#cbd5e1"/>
+                <stop offset="100%" stop-color="#e2e8f0"/>
+              </radialGradient>
+              <radialGradient id="knobGrad" cx="40%" cy="35%" r="65%">
+                <stop offset="0%" stop-color="#475569"/>
+                <stop offset="100%" stop-color="#1e293b"/>
+              </radialGradient>
+            </defs>
+
+            <!-- 조종기 외형 -->
+            <rect x="14" y="18" width="392" height="196" rx="44" fill="url(#bodyGrad)" stroke="#b8c8d8" stroke-width="2.5"/>
+
+            <!-- 왼쪽 스틱 홈 & 가이드 -->
+            <circle cx="112" cy="112" r="54" fill="url(#wellGrad)" stroke="#94a3b8" stroke-width="2"/>
+            <text id="lblUp" class="stick-lbl" x="112" y="69" text-anchor="middle" fill="#475569" font-size="10.5" font-weight="800" pointer-events="none">상승</text>
+            <text id="lblDown" class="stick-lbl" x="112" y="162" text-anchor="middle" fill="#475569" font-size="10.5" font-weight="800" pointer-events="none">하강</text>
+            <text id="lblYawL" class="stick-lbl" x="67" y="116" text-anchor="middle" fill="#475569" font-size="10.5" font-weight="800" pointer-events="none">좌</text>
+            <text id="lblYawR" class="stick-lbl" x="157" y="116" text-anchor="middle" fill="#475569" font-size="10.5" font-weight="800" pointer-events="none">우</text>
+            <text x="112" y="188" text-anchor="middle" fill="#334155" font-size="11.5" font-weight="800">왼쪽 스틱 (W·A·S·D)</text>
+
+            <!-- 오른쪽 스틱 홈 & 가이드 -->
+            <circle cx="308" cy="112" r="54" fill="url(#wellGrad)" stroke="#94a3b8" stroke-width="2"/>
+            <text id="lblFwd" class="stick-lbl" x="308" y="69" text-anchor="middle" fill="#475569" font-size="10.5" font-weight="800" pointer-events="none">전진</text>
+            <text id="lblBack" class="stick-lbl" x="308" y="162" text-anchor="middle" fill="#475569" font-size="10.5" font-weight="800" pointer-events="none">후진</text>
+            <text id="lblRollL" class="stick-lbl" x="263" y="116" text-anchor="middle" fill="#475569" font-size="10.5" font-weight="800" pointer-events="none">좌</text>
+            <text id="lblRollR" class="stick-lbl" x="353" y="116" text-anchor="middle" fill="#475569" font-size="10.5" font-weight="800" pointer-events="none">우</text>
+            <text x="308" y="188" text-anchor="middle" fill="#334155" font-size="11.5" font-weight="800">오른쪽 스틱 (↑·←·↓·→)</text>
+
+            <!-- 상단 중앙 1번 이륙 / 2번 착륙 버튼 (나란히 배치) -->
+            <g id="svgBtnTakeoff" class="pad-btn-svg" role="button" aria-label="1번 이륙">
+              <circle class="btn-circle" cx="186" cy="52" r="19" fill="#2589d8" stroke="#1d6fb0" stroke-width="2"/>
+              <text x="186" y="50" text-anchor="middle" fill="#fff" font-size="10.5" font-weight="900">1</text>
+              <text x="186" y="62" text-anchor="middle" fill="#e0f2fe" font-size="9" font-weight="800">이륙</text>
+            </g>
+            <g id="svgBtnLand" class="pad-btn-svg" role="button" aria-label="2번 착륙">
+              <circle class="btn-circle" cx="234" cy="52" r="19" fill="#64748b" stroke="#475569" stroke-width="2"/>
+              <text x="234" y="50" text-anchor="middle" fill="#fff" font-size="10.5" font-weight="900">2</text>
+              <text x="234" y="62" text-anchor="middle" fill="#f1f5f9" font-size="9" font-weight="800">착륙</text>
+            </g>
+
+            <!-- 왼쪽 스틱 캡 (드래그 가능) -->
+            <g id="zoneL" class="stick-zone">
+              <circle cx="112" cy="112" r="56" fill="transparent"/>
+              <g id="knobL">
+                <circle cx="112" cy="112" r="20" fill="url(#knobGrad)" stroke="#0f172a" stroke-width="2"/>
+                <circle cx="112" cy="112" r="12" fill="none" stroke="#64748b" stroke-width="1.5" stroke-dasharray="3 3"/>
+              </g>
+            </g>
+
+            <!-- 오른쪽 스틱 캡 (드래그 가능) -->
+            <g id="zoneR" class="stick-zone">
+              <circle cx="308" cy="112" r="56" fill="transparent"/>
+              <g id="knobR">
+                <circle cx="308" cy="112" r="20" fill="url(#knobGrad)" stroke="#0f172a" stroke-width="2"/>
+                <circle cx="308" cy="112" r="12" fill="none" stroke="#64748b" stroke-width="1.5" stroke-dasharray="3 3"/>
+              </g>
+            </g>
+          </svg>
+        </div>
+
+        <div class="kbd-row">
+          <div class="kbd-group">
+            <div class="kbd-title">왼쪽 스틱</div>
+            <div class="kbd-line"><button type="button" class="kbtn" data-k="KeyW">W</button></div>
+            <div class="kbd-line">
+              <button type="button" class="kbtn" data-k="KeyA">A</button>
+              <button type="button" class="kbtn" data-k="KeyS">S</button>
+              <button type="button" class="kbtn" data-k="KeyD">D</button>
+            </div>
+          </div>
+          <div class="kbd-group">
+            <div class="kbd-title">오른쪽 스틱</div>
+            <div class="kbd-line"><button type="button" class="kbtn" data-k="ArrowUp">↑</button></div>
+            <div class="kbd-line">
+              <button type="button" class="kbtn" data-k="ArrowLeft">←</button>
+              <button type="button" class="kbtn" data-k="ArrowDown">↓</button>
+              <button type="button" class="kbtn" data-k="ArrowRight">→</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="action-btns">
+          <button type="button" class="action-btn btn-takeoff" id="btnTakeoff"><span class="num">1</span>이륙 (1 버튼)</button>
+          <button type="button" class="action-btn btn-land" id="btnLand"><span class="num">2</span>착륙 (2 버튼)</button>
+        </div>
+      </div>
+
+      <div class="card mission-card">
+        <div class="card-head">
+          <h2>조종기 숙달 모의연습 미션</h2>
+          <span class="badge" id="missionCount">0 / 7</span>
+        </div>
+        <ul class="mission-list" id="missionList"></ul>
+      </div>
+    </aside>
+  </main>
+
+  <script src="lib/three.min.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
