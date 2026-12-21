@@ -25,7 +25,7 @@
 
   // ---------- 2. 기초 연습 8단계 미션 ----------
   const MISSIONS = [
-    { id: 'arm',     title: 'Space(시동 버튼)로 시동 걸기', hint: '실제 조종기는 양손 스틱 모으기(↘ ↙)로 시동을 겁니다' },
+    { id: 'arm',     title: '시동 걸기', hint: 'Space 키. 실제 조종기는 양손 스틱 모으기(↘ ↙)로 시동' },
     { id: 'takeoff', title: '1번 버튼으로 이륙하기', hint: '키보드 1 또는 조종기 1번 버튼' },
     { id: 'climb',   title: '고도 2.0m 이상 올라가기', hint: '왼쪽 스틱 위로 (W 키)' },
     { id: 'yaw',     title: '제자리에서 한 바퀴(360°) 돌기', hint: '왼쪽 스틱 좌·우 (A / D 키)' },
@@ -284,7 +284,6 @@
 
   // UI 버튼 연결
   document.getElementById('btnArm').addEventListener('click', arm);
-  document.getElementById('svgBtnArm').addEventListener('click', arm);
   document.getElementById('btnTakeoff').addEventListener('click', takeoff);
   document.getElementById('btnLand').addEventListener('click', land);
   document.getElementById('svgBtnTakeoff').addEventListener('click', takeoff);
@@ -869,9 +868,12 @@
     rollR: document.getElementById('lblRollR')
   };
 
+  const $armBadge = document.getElementById('svgBtnArm');
   function updateUI(S, dt) {
-    // 시동(arming) 중에는 양손 스틱이 안쪽 아래(↘ ↙)로 모이는 시각 애니메이션 표시
-    const dispS = D.mode === 'arming'
+    // 시동(arming) 중에는 양손 스틱이 안쪽 아래(↘ ↙)로 모이는 시각 애니메이션 + 시동 땅콩 표시
+    const isArming = D.mode === 'arming';
+    $armBadge.classList.toggle('show', isArming);
+    const dispS = isArming
       ? { L: { x: 0.85, y: 0.85 }, R: { x: -0.85, y: 0.85 } }
       : S;
     // SVG 스틱 이동
