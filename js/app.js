@@ -6,7 +6,7 @@
   const BOUND = { xMin: -7, xMax: 7, zMin: -10, zMax: 4.5 }; // z 음수가 앞쪽
   const START = { x: 0, z: 2.2 }; // 출발 H 착륙장 (뒤쪽으로 배치해 점수판과 거리감 확보)
   const TARGET = { x: 0, z: -7.8, r100: 0.48, r80: 0.98, r50: 1.5 }; // 반대편 점수판(과녁)
-  const HOVER_Y = 1.1;
+  const HOVER_Y = 1.0;
   const MAX_Y = 4.0;
   const MIN_FLY_Y = 0.28;
 
@@ -101,7 +101,7 @@
       D.mode = 'spinup';
       D.timer = 0;
       audio.playTakeoff();
-      showToast('1번 이륙! 프로펠러가 돌며 1.1m까지 떠올라요');
+      showToast('1번 이륙! 프로펠러가 돌며 1m까지 떠올라요');
       completeMission('takeoff');
     } else if (D.mode === 'landing') {
       D.mode = 'flying';
@@ -592,8 +592,12 @@
       if (D.timer > 0.65) D.mode = 'takeoff';
     }
     if (D.mode === 'takeoff') {
-      tvy = 1.05;
-      if (D.y >= HOVER_Y) {
+      const rem = HOVER_Y - D.y;
+      tvy = Math.max(0.15, Math.min(1.05, rem * 2.8));
+      if (rem <= 0.01) {
+        D.y = HOVER_Y;
+        D.vy = 0;
+        tvy = 0;
         D.mode = 'flying';
         showToast('제자리 비행(호버링) 중! 스틱을 움직여 보세요');
       }
@@ -890,7 +894,7 @@
       $nowSub.textContent = '1번 버튼(키보드 1)을 눌러 이륙해 보세요.';
     } else if (D.mode === 'spinup' || D.mode === 'takeoff') {
       $nowTitle.textContent = '이륙하는 중이에요! ⬆';
-      $nowSub.textContent = '1.1m 높이까지 올라간 뒤 제자리에 떠 있어요.';
+      $nowSub.textContent = '1m 높이까지 올라간 뒤 제자리에 떠 있어요.';
     } else if (D.mode === 'landing') {
       $nowTitle.textContent = '착륙하는 중이에요 ⬇';
       $nowSub.textContent = '바닥에 닿으면 프로펠러가 멈춰요.';
