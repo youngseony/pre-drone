@@ -111,6 +111,12 @@
       osc.stop(now + dur + 0.02);
     }
 
+    playArm() {
+      this.playTone(392, 0.11, 'triangle', 0.22, 0);
+      this.playTone(523.25, 0.11, 'triangle', 0.22, 0.09);
+      this.playTone(659.25, 0.16, 'triangle', 0.24, 0.18);
+    }
+
     playTakeoff() {
       this.playTone(440, 0.14, 'triangle', 0.22, 0);
       this.playTone(660, 0.18, 'triangle', 0.22, 0.1);

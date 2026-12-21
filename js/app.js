@@ -23,8 +23,9 @@
     spin: 0, propAngle: 0, timer: 0
   };
 
-  // ---------- 2. 기초 연습 7단계 미션 ----------
+  // ---------- 2. 기초 연습 8단계 미션 ----------
   const MISSIONS = [
+    { id: 'arm',     title: 'Space(시동 버튼)로 시동 걸기', hint: '실제 조종기는 양손 스틱 모으기(↘ ↙)로 시동을 겁니다' },
     { id: 'takeoff', title: '1번 버튼으로 이륙하기', hint: '키보드 1 또는 조종기 1번 버튼' },
     { id: 'climb',   title: '고도 2.0m 이상 올라가기', hint: '왼쪽 스틱 위로 (W 키)' },
     { id: 'yaw',     title: '제자리에서 한 바퀴(360°) 돌기', hint: '왼쪽 스틱 좌·우 (A / D 키)' },
@@ -70,7 +71,7 @@
     if (done.size === MISSIONS.length) {
       audio.playAllClear();
       showToast('🎉 모든 기초 조종 연습을 마쳤습니다! 자유 비행 모드입니다.', 3500);
-    } else if (id !== 'takeoff') {
+    } else if (id !== 'takeoff' && id !== 'arm') {
       audio.playMissionDone();
       const item = MISSIONS.find((m) => m.id === id);
       showToast(`✅ 성공: ${item.title}`);
@@ -94,11 +95,35 @@
     setTimeout(() => el.classList.remove('glow'), 300);
   }
 
+  function arm() {
+    audio.init();
+    flashSvgBtn('svgBtnArm');
+    if (D.mode === 'landed') {
+      D.mode = 'arming';
+      D.timer = 0;
+      audio.playArm();
+      showToast('시동 걸기! 실제 조종기는 양손 스틱 모으기(↘ ↙)로 시동을 겁니다', 2600);
+      completeMission('arm');
+    } else if (D.mode === 'armed') {
+      D.mode = 'landed';
+      audio.playLand();
+      showToast('시동을 껐어요');
+    } else if (D.mode === 'arming') {
+      showToast('시동이 걸리는 중이에요…');
+    } else {
+      showToast('비행 중에는 시동을 끌 수 없어요. 먼저 2번(착륙) 버튼을 눌러 주세요');
+    }
+  }
+
   function takeoff() {
     audio.init();
     flashSvgBtn('svgBtnTakeoff');
     if (D.mode === 'landed') {
-      D.mode = 'spinup';
+      showToast('먼저 Space(시동 버튼)를 눌러 시동을 걸어 주세요!', 2200);
+    } else if (D.mode === 'arming') {
+      showToast('시동이 걸리는 중이에요… 잠시 후 1번을 눌러 주세요');
+    } else if (D.mode === 'armed') {
+      D.mode = 'takeoff';
       D.timer = 0;
       audio.playTakeoff();
       showToast('1번 이륙! 프로펠러가 돌며 1m까지 떠올라요');
@@ -156,6 +181,9 @@
       audio.init();
       keys.add(e.code);
       markKeyBtn(e.code, true);
+    } else if (e.code === 'Space') {
+      e.preventDefault();
+      if (!e.repeat) arm();
     } else if ((e.code === 'Digit1' || e.code === 'Numpad1') && !e.repeat) {
       takeoff();
     } else if ((e.code === 'Digit2' || e.code === 'Numpad2') && !e.repeat) {
@@ -255,6 +283,8 @@
   }
 
   // UI 버튼 연결
+  document.getElementById('btnArm').addEventListener('click', arm);
+  document.getElementById('svgBtnArm').addEventListener('click', arm);
   document.getElementById('btnTakeoff').addEventListener('click', takeoff);
   document.getElementById('btnLand').addEventListener('click', land);
   document.getElementById('svgBtnTakeoff').addEventListener('click', takeoff);
@@ -587,9 +617,12 @@
       if (flying) tvy = -S.L.y * BASE_CLIMB * speedScale;
     }
 
-    if (D.mode === 'spinup') {
+    if (D.mode === 'arming') {
       D.timer += dt;
-      if (D.timer > 0.65) D.mode = 'takeoff';
+      if (D.timer > 0.6) {
+        D.mode = 'armed';
+        showToast('시동 완료! 이제 1번(이륙) 버튼으로 띄워 보세요');
+      }
     }
     if (D.mode === 'takeoff') {
       const rem = HOVER_Y - D.y;
@@ -607,7 +640,7 @@
       tvx *= 0.3;
       tvz *= 0.3;
     }
-    if (D.mode === 'landed' || D.mode === 'spinup') {
+    if (D.mode === 'landed' || D.mode === 'arming' || D.mode === 'armed') {
       tvx = tvy = tvz = twy = 0;
     }
 
@@ -616,7 +649,7 @@
     D.vz += (tvz - D.vz) * kXZ;
     D.vy += (tvy - D.vy) * Math.min(1, dt * 5.5);
     D.wy += (twy - D.wy) * Math.min(1, dt * 6.5);
-    if (D.mode === 'landed' || D.mode === 'spinup') {
+    if (D.mode === 'landed' || D.mode === 'arming' || D.mode === 'armed') {
       D.vx = D.vy = D.vz = D.wy = 0;
     }
 
@@ -684,9 +717,9 @@
     D.pitch += (-(fwdVel / BASE_SPEED) * 0.28 - D.pitch) * Math.min(1, dt * 7);
     D.roll += (-(rightVel / BASE_SPEED) * 0.28 - D.roll) * Math.min(1, dt * 7);
 
-    // 프로펠러 회전 & 사운드
-    const targetSpin = D.mode === 'landed' ? 0 : 1;
-    D.spin += (targetSpin - D.spin) * Math.min(1, dt * (targetSpin ? 2.6 : 1.4));
+    // 프로펠러 회전 & 사운드 (시동/공회전 시 0.42 저속 회전, 비행 시 1.0)
+    const targetSpin = D.mode === 'landed' ? 0 : (D.mode === 'arming' || D.mode === 'armed' ? 0.42 : 1);
+    D.spin += (targetSpin - D.spin) * Math.min(1, dt * (targetSpin ? 2.6 : 1.6));
     D.propAngle += D.spin * dt * 42;
     const moveLoad = Math.hypot(S.R.x, S.R.y);
     audio.updateProp(D.spin, flying ? S.L.y : 0, moveLoad);
@@ -837,9 +870,13 @@
   };
 
   function updateUI(S, dt) {
+    // 시동(arming) 중에는 양손 스틱이 안쪽 아래(↘ ↙)로 모이는 시각 애니메이션 표시
+    const dispS = D.mode === 'arming'
+      ? { L: { x: 0.85, y: 0.85 }, R: { x: -0.85, y: 0.85 } }
+      : S;
     // SVG 스틱 이동
     ['L', 'R'].forEach((side) => {
-      const v = stickVis[side], t = S[side];
+      const v = stickVis[side], t = dispS[side];
       const f = Math.min(1, dt * 18);
       v.x += (t.x - v.x) * f;
       v.y += (t.y - v.y) * f;
@@ -848,8 +885,9 @@
     });
 
     const stateInfo = {
-      landed: ['착륙', 'landed'],
-      spinup: ['시동 중', 'busy'],
+      landed: ['시동 꺼짐', 'landed'],
+      arming: ['시동 중', 'busy'],
+      armed:  ['시동 완료', 'armed'],
       takeoff: ['이륙 중', 'busy'],
       flying: ['비행 중', 'flying'],
       landing: ['착륙 중', 'busy']
@@ -890,9 +928,15 @@
     if (S.R.x >  TH) acts.push('오른쪽으로 이동 중');
 
     if (D.mode === 'landed') {
-      $nowTitle.textContent = '바닥에 내려앉아 있어요.';
-      $nowSub.textContent = '1번 버튼(키보드 1)을 눌러 이륙해 보세요.';
-    } else if (D.mode === 'spinup' || D.mode === 'takeoff') {
+      $nowTitle.textContent = '시동이 꺼져 있어요.';
+      $nowSub.textContent = 'Space 키(시동 버튼)로 먼저 시동을 걸어 보세요. (실제 조종기는 양손 스틱 모으기로 시동을 겁니다)';
+    } else if (D.mode === 'arming') {
+      $nowTitle.textContent = '양손 스틱 모으기(↘ ↙)로 시동 거는 중…';
+      $nowSub.textContent = '실제 조종기에서는 양쪽 스틱을 안쪽 아래로 모아 시동을 겁니다.';
+    } else if (D.mode === 'armed') {
+      $nowTitle.textContent = '시동 완료! 프로펠러가 공회전 중이에요.';
+      $nowSub.textContent = '이제 1번 버튼(키보드 1)을 눌러 1m 높이로 이륙해 보세요.';
+    } else if (D.mode === 'takeoff') {
       $nowTitle.textContent = '이륙하는 중이에요! ⬆';
       $nowSub.textContent = '1m 높이까지 올라간 뒤 제자리에 떠 있어요.';
     } else if (D.mode === 'landing') {
