@@ -678,6 +678,12 @@ body {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
+  /* 휴대폰: 왼쪽 열 = 왼쪽 스틱(상승·하강, 회전), 오른쪽 열 = 오른쪽 스틱(전진·후진, 좌우 이동) */
+  .move-card[data-m="up"]   { order: 1; }
+  .move-card[data-m="fwd"]  { order: 2; }
+  .move-card[data-m="yaw"]  { order: 3; }
+  .move-card[data-m="side"] { order: 4; }
+
   .kbd-row {
     display: none;
   }
