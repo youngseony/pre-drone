@@ -305,6 +305,8 @@
     if (!phoneMQ.matches) return;
     speedScale = 0.5;
     document.querySelectorAll('[data-speed]').forEach((b) => b.classList.toggle('active', b.dataset.speed === '0.5'));
+    camMode = 'pilot';
+    document.querySelectorAll('[data-cam]').forEach((b) => b.classList.toggle('active', b.dataset.cam === 'pilot'));
   }
   applyPhoneSpeed();
   if (phoneMQ.addEventListener) phoneMQ.addEventListener('change', applyPhoneSpeed);

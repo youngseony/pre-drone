@@ -732,6 +732,20 @@ body {
     line-height: 1.35;
   }
 
+  /* 휴대폰: 시점 선택 숨김(항상 조종자 시점), 소리 버튼은 제목 줄 오른쪽에 */
+  .seg[aria-label="카메라 시점"] {
+    display: none;
+  }
+
+  .topbar {
+    flex-wrap: nowrap;
+  }
+
+  .toolbar {
+    width: auto;
+    flex: none;
+  }
+
   .kbd-row {
     display: none;
   }
