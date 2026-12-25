@@ -299,6 +299,17 @@
     });
   });
 
+  // 휴대폰(좁은 화면)에서는 속도 선택을 숨기고 항상 '천천히'(50%)로 움직여요
+  const phoneMQ = window.matchMedia('(max-width: 960px)');
+  function applyPhoneSpeed() {
+    if (!phoneMQ.matches) return;
+    speedScale = 0.5;
+    document.querySelectorAll('[data-speed]').forEach((b) => b.classList.toggle('active', b.dataset.speed === '0.5'));
+  }
+  applyPhoneSpeed();
+  if (phoneMQ.addEventListener) phoneMQ.addEventListener('change', applyPhoneSpeed);
+  else if (phoneMQ.addListener) phoneMQ.addListener(applyPhoneSpeed);
+
   // 시점 전환
   document.querySelectorAll('[data-cam]').forEach((btn) => {
     btn.addEventListener('click', () => {

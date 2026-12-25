@@ -696,6 +696,49 @@ body {
     display: none;
   }
 
+  /* 휴대폰: 속도 선택(항상 '천천히')과 다시 시작 버튼 숨김 */
+  .seg[aria-label="비행 속도"],
+  #btnReset {
+    display: none;
+  }
+
+  /* 휴대폰: '조종기 모드 2' 제목 줄 대신 시동·이륙·착륙 버튼을 맨 위에 */
+  .controller-card {
+    display: flex;
+    flex-direction: column;
+    padding: 8px 10px;
+  }
+
+  .controller-card .card-head {
+    display: none;
+  }
+
+  .controller-card .action-btns {
+    order: -1;
+    margin-top: 0;
+    margin-bottom: 6px;
+  }
+
+  /* 휴대폰: 비행장과 조종기 사이 상태 안내 상자 축소 */
+  .bottom-panel {
+    padding: 6px 10px;
+    gap: 4px;
+    border-width: 1.5px;
+  }
+
+  .now-bar {
+    gap: 2px 8px;
+  }
+
+  .now-title {
+    font-size: 13.5px;
+  }
+
+  .now-sub {
+    font-size: 12px;
+    line-height: 1.35;
+  }
+
   .kbd-row {
     display: none;
   }
@@ -1368,6 +1411,17 @@ body {
       showToast(speedScale < 1 ? '입문자 모드: 천천히(50%) 속도로 움직여요' : '보통(100%) 속도로 움직여요');
     });
   });
+
+  // 휴대폰(좁은 화면)에서는 속도 선택을 숨기고 항상 '천천히'(50%)로 움직여요
+  const phoneMQ = window.matchMedia('(max-width: 960px)');
+  function applyPhoneSpeed() {
+    if (!phoneMQ.matches) return;
+    speedScale = 0.5;
+    document.querySelectorAll('[data-speed]').forEach((b) => b.classList.toggle('active', b.dataset.speed === '0.5'));
+  }
+  applyPhoneSpeed();
+  if (phoneMQ.addEventListener) phoneMQ.addEventListener('change', applyPhoneSpeed);
+  else if (phoneMQ.addListener) phoneMQ.addListener(applyPhoneSpeed);
 
   // 시점 전환
   document.querySelectorAll('[data-cam]').forEach((btn) => {
